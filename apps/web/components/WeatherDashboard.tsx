@@ -1,140 +1,130 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from './Header';
-import { MainWeatherDisplay } from './MainWeatherDisplay';
-import { OverviewSection } from './OverviewSection';
-import { MapSection } from './MapSection';
-import { ForecastsSection } from './ForecastsSection';
-import { WorldForecastSection } from './WorldForecastSection';
-import { SubscribeSection } from './SubscribeSection';
+import { ComparisonView } from './ComparisonView';
 import { useWeather } from '../hooks/useWeather';
-import { addDays, format } from 'date-fns';
+import { addDays, subDays, getDay } from 'date-fns';
+
+const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export function WeatherDashboard() {
-  const [location, setLocation] = useState('Berlin, Germany');
+  const [location, setLocation] = useState('New York City, NY');
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [debouncedDate, setDebouncedDate] = useState(currentDate);
+  const [timeRange, setTimeRange] = useState<'morning' | 'afternoon' | 'evening'>('afternoon');
+  const [selectedDay, setSelectedDay] = useState('Friday');
   
-  const { data: weatherData, isLoading } = useWeather({
-    location,
-    startDate: new Date(),
-    endDate: addDays(new Date(), 14),
-  });
-
-  // Default data for when loading or no data
-  const defaultWeather = {
-    city: 'Berlin',
-    country: 'Germany',
-    temperature: 20,
-    condition: 'mostly cloudy',
-    humidity: 24,
-    windSpeed: 13,
-    hourlyForecast: [
-      { time: '09 am', temp: 17, icon: '☁️' },
-      { time: '10 am', temp: 18, icon: '⛅' },
-      { time: '11 am', temp: 20, icon: '⛅' },
-      { time: '12 pm', temp: 22, icon: '☀️' },
-      { time: '01 pm', temp: 24, icon: '☀️' },
-      { time: '02 pm', temp: 25, icon: '☀️' },
-      { time: '03 pm', temp: 26, icon: '☀️' },
-      { time: '04 pm', temp: 24, icon: '⛅' },
-      { time: '05 pm', temp: 22, icon: '⛅' },
-      { time: '06 pm', temp: 20, icon: '☁️' },
-      { time: '07 pm', temp: 19, icon: '☁️' },
-    ],
+  // Calculate the date for the selected day of the week
+  const getDateForDay = (dayName: string): Date => {
+    const today = new Date();
+    const dayIndex = DAYS_OF_WEEK.indexOf(dayName);
+    const currentDayIndex = getDay(today); // 0 = Sunday, 1 = Monday, etc.
+    
+    // Calculate days to add to get to the selected day
+    let daysToAdd = dayIndex - currentDayIndex;
+    
+    // If the day has already passed this week (or is today), get next week's occurrence
+    if (daysToAdd <= 0) {
+      daysToAdd += 7;
+    }
+    
+    return addDays(today, daysToAdd);
   };
 
-  // Process weather data
-  const currentDay = weatherData?.days[0];
-  const mainWeather = currentDay ? {
-    city: location.split(',')[0] || 'Berlin',
-    country: location.split(',')[1]?.trim() || 'Germany',
-    temperature: Math.round(currentDay.temp),
-    condition: currentDay.conditions.toLowerCase(),
-    humidity: Math.round(currentDay.humidity),
-    windSpeed: 13, // API doesn't provide this, using default
-    hourlyForecast: defaultWeather.hourlyForecast,
-  } : defaultWeather;
+  // Initialize currentDate based on selectedDay
+  useEffect(() => {
+    const initialDate = getDateForDay(selectedDay);
+    setCurrentDate(initialDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run on mount
 
-  // Overview data (12 months - using available data and filling with defaults)
-  const overviewData = React.useMemo(() => {
-    const months = [];
-    const today = new Date();
-    for (let i = 0; i < 12; i++) {
-      const date = new Date(today.getFullYear(), i, 15);
-      const dayData = weatherData?.days.find(
-        d => {
-          try {
-            return format(new Date(d.datetime), 'MM') === format(date, 'MM');
-          } catch {
-            return false;
-          }
-        }
-      );
-      months.push({
-        datetime: format(date, 'yyyy-MM-dd'),
-        humidity: dayData?.humidity || Math.round(50 + Math.random() * 30),
-        uvIndex: Math.round(5 + Math.random() * 5),
-        rainfall: Math.round(Math.random() * 20),
-        pressure: Math.round(1000 + Math.random() * 50),
-      });
-    }
-    return months;
-  }, [weatherData]);
+  // Handle day selection change
+  const handleDayChange = (dayName: string) => {
+    setSelectedDay(dayName);
+    const newDate = getDateForDay(dayName);
+    setCurrentDate(newDate);
+  };
+  
+  // Debounce date changes to prevent rapid API calls
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedDate(currentDate);
+    }, 300); // 300ms debounce
 
-  // Forecasts data
-  const forecasts = React.useMemo(() => {
-    if (!weatherData?.days) {
-      return [
-        { date: addDays(new Date(), 1), high: 22, low: 17, condition: 'partly cloudy' },
-        { date: addDays(new Date(), 2), high: 20, low: 18, condition: 'partly cloudy' },
-        { date: addDays(new Date(), 3), high: 25, low: 19, condition: 'partly cloudy' },
-      ];
-    }
-    return weatherData.days.slice(0, 10).map(day => ({
-      date: new Date(day.datetime),
-      high: Math.round(day.temp),
-      low: Math.round(day.temp - 5),
-      condition: day.conditions.toLowerCase(),
-    }));
-  }, [weatherData]);
+    return () => clearTimeout(timer);
+  }, [currentDate]);
 
-  // World forecast cities
-  const worldCities = [
-    { city: 'Lisbon', country: 'Portugal', high: 23, low: 15, icon: '📍' },
-    { city: 'Kyoto', country: 'Japan', high: 29, low: 16, icon: '🌸' },
-    { city: 'Antalya', country: 'Türkiye', high: 30, low: 19, icon: '🌴' },
-  ];
+  // Fetch a wider range to reduce API calls when navigating
+  const startDate = useMemo(() => subDays(debouncedDate, 7), [debouncedDate]);
+  const endDate = useMemo(() => addDays(debouncedDate, 21), [debouncedDate]);
+  
+  const { data: weatherData } = useWeather({
+    location,
+    startDate,
+    endDate,
+  });
+
+  const handleNextWeek = () => {
+    setCurrentDate(prev => addDays(prev, 7));
+  };
+
+  const handlePrevWeek = () => {
+    setCurrentDate(prev => subDays(prev, 7));
+  };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex justify-center">
-      <div className="flex-1 max-w-[1600px]">
-        <div className="w-full px-6 lg:px-8 py-6 lg:py-8">
-          <Header />
+    <div className="min-h-screen bg-pink-50 dark:bg-gray-900 flex flex-col">
+      <div className="w-full px-6 lg:px-8 py-4">
+        <Header />
+        
+        <div className="mt-8 mb-12 flex justify-between items-end pb-4 max-w-6xl mx-auto">
+          <div className="flex items-center space-x-2">
+            <span className="text-2xl">📍</span>
+            <input 
+              type="text" 
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="text-2xl font-bold border-none focus:ring-0 p-0 font-handwriting placeholder-gray-500"
+            />
+          </div>
           
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8 mt-6 lg:mt-8">
-            {/* Left Column - Main Weather & Overview */}
-            <div className="xl:col-span-2 space-y-6 lg:space-y-8">
-              <MainWeatherDisplay {...mainWeather} />
-              <OverviewSection data={overviewData} />
-              <WorldForecastSection cities={worldCities} />
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">🕒</span>
+              <select 
+                className="font-bold text-lg border-none focus:ring-0 cursor-pointer"
+                value={selectedDay}
+                onChange={(e) => handleDayChange(e.target.value)}
+              >
+                {DAYS_OF_WEEK.map((day) => (
+                  <option key={day} value={day}>
+                    Every {day}
+                  </option>
+                ))}
+              </select>
             </div>
-
-            {/* Right Column - Map & Forecasts & Subscribe */}
-            <div className="space-y-6 lg:space-y-8">
-              <MapSection
-                city={mainWeather.city}
-                country={mainWeather.country}
-                temperature={mainWeather.temperature}
-                condition={mainWeather.condition}
-                humidity={mainWeather.humidity}
-              />
-              <ForecastsSection forecasts={forecasts} />
-              <SubscribeSection />
-            </div>
+            
+            <select 
+              className="font-bold text-lg border-none focus:ring-0 cursor-pointer text-gray-800 dark:text-gray-100"
+              value={timeRange}
+              onChange={(e) => setTimeRange(e.target.value as 'morning' | 'afternoon' | 'evening')}
+            >
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+            </select>
           </div>
         </div>
+
+        <ComparisonView 
+          currentDate={currentDate}
+          weatherData={weatherData}
+          timeRange={timeRange}
+          onNextWeek={handleNextWeek}
+          onPrevWeek={handlePrevWeek}
+        />
       </div>
     </div>
   );
 }
-
