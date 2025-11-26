@@ -4,8 +4,8 @@
 
 :root {
   --foreground-rgb: 255, 255, 255;
-  --background-start-rgb: 17, 24, 39;
-  --background-end-rgb: 17, 24, 39;
+  --background-start-rgb: 0, 0, 0;
+  --background-end-rgb: 0, 0, 0;
 }
 
 body {
@@ -14,7 +14,9 @@ body {
   min-height: 100vh;
 }
 
-
+.font-handwriting {
+  font-family: var(--font-patrick-hand), cursive;
+}
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
@@ -33,4 +35,11 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(107, 114, 128, 0.7);
+}
+
+/* Ensure grid responsiveness works */
+@media (min-width: 768px) {
+  .comparison-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

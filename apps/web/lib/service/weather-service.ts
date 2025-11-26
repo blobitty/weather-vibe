@@ -10,6 +10,8 @@ export interface WeatherData {
     humidity: number;
     conditions: string;
     description: string;
+    windspeed?: number;
+    precipprob?: number;
   }[];
 }
 
@@ -19,6 +21,8 @@ interface WeatherApiResponse {
     temp: number;
     humidity: number;
     conditions: string;
+    windspeed?: number;
+    precipprob?: number;
     [key: string]: unknown;
   }[];
   [key: string]: unknown;
@@ -35,9 +39,39 @@ export async function getWeather(location: string, startDate: Date, endDate: Dat
 
   const url = `${BASE_URL}/${encodeURIComponent(location)}/${start}/${end}?key=${key}&unitGroup=us`;
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch weather data: ${response.statusText}`);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      signal: controller.signal,
+    });
+    
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      // Try to extract more detailed error information
+      let errorMessage = `Failed to fetch weather data: ${response.status} ${response.statusText}`;
+      try {
+        const errorData = await response.json();
+        if (errorData?.message) {
+          errorMessage = `${errorMessage} - ${errorData.message}`;
+        }
+      } catch {
+        // If JSON parsing fails, use status text only
+      }
+      throw new Error(errorMessage);
+    }
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof Error) {
+      if (error.name === 'AbortError') {
+        throw new Error('Request timeout: Weather API took too long to respond');
+      }
+      throw error;
+    }
+    throw new Error('Unknown error occurred while fetching weather data');
   }
 
   const data = await response.json() as WeatherApiResponse;
@@ -50,6 +84,8 @@ export async function getWeather(location: string, startDate: Date, endDate: Dat
       humidity: day.humidity,
       conditions: day.conditions,
       description: day.conditions, // Map conditions to description
+      windspeed: typeof day.windspeed === 'number' ? day.windspeed : undefined,
+      precipprob: typeof day.precipprob === 'number' ? day.precipprob : undefined,
     })),
   };
 }

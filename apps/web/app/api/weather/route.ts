@@ -29,9 +29,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data);
   } catch (error) {
     console.error('Error fetching weather data:', error);
+    
+    // Extract error message for better client-side error handling
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : 'Failed to fetch weather data';
+    
+    // Determine appropriate status code based on error type
+    const statusCode = errorMessage.includes('429')
+      ? 429
+      : errorMessage.includes('timeout') || errorMessage.includes('VISUAL_CROSSING_KEY')
+      ? 500
+      : errorMessage.includes('400') || errorMessage.includes('Invalid')
+      ? 400
+      : 500;
+    
     return NextResponse.json(
-      { error: 'Failed to fetch weather data' },
-      { status: 500 }
+      { error: errorMessage },
+      { status: statusCode }
     );
   }
 }

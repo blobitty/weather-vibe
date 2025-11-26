@@ -11,8 +11,8 @@ export default function Home() {
 
 function WeatherLoadingFallback() {
   return (
-    <div className="min-h-screen bg-gray-900 flex">
-      <div className="w-16 bg-gray-900"></div>
+    <div className="min-h-screen flex">
+      <div className="w-16"></div>
       <div className="flex-1 p-8">
         <div className="animate-pulse space-y-6">
           <div className="h-16 bg-gray-800 rounded-lg"></div>
