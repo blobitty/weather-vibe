@@ -1,0 +1,30 @@
+{
+  "setupTasks": [
+    {
+      "name": "Install Bun",
+      "command": "curl -fsSL https://bun.sh/install | bash && export PATH=\"$HOME/.bun/bin:$PATH\" && echo 'export PATH=\"$HOME/.bun/bin:$PATH\"' >> ~/.bashrc"
+    },
+    {
+      "name": "Install Dependencies",
+      "command": "export PATH=\"$HOME/.bun/bin:$PATH\" && bun install"
+    }
+  ],
+  "tasks": {
+    "dev": {
+      "name": "dev",
+      "command": "export PATH=\"$HOME/.bun/bin:$PATH\" && bun --elide-lines 30 --filter web dev",
+      "runAtStart": true,
+      "isBackground": true
+    },
+    "build": {
+      "name": "build",
+      "command": "export PATH=\"$HOME/.bun/bin:$PATH\" && cd apps/web && bun run build"
+    },
+    "start": {
+      "name": "start",
+      "command": "export PATH=\"$HOME/.bun/bin:$PATH\" && cd apps/web && bun run start",
+      "isBackground": true
+    }
+  }
+}
+
