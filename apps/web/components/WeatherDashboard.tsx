@@ -10,6 +10,7 @@ const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 
 export function WeatherDashboard() {
   const [location, setLocation] = useState('New York City, NY');
+  const [debouncedLocation, setDebouncedLocation] = useState('New York City, NY');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [debouncedDate, setDebouncedDate] = useState(currentDate);
   const [timeRange, setTimeRange] = useState<'morning' | 'afternoon' | 'evening'>('afternoon');
@@ -46,6 +47,15 @@ export function WeatherDashboard() {
     setCurrentDate(newDate);
   };
   
+  // Debounce location changes to prevent rapid API calls
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedLocation(location);
+    }, 500); // 500ms debounce for location (longer than date since typing is slower)
+
+    return () => clearTimeout(timer);
+  }, [location]);
+
   // Debounce date changes to prevent rapid API calls
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -60,7 +70,7 @@ export function WeatherDashboard() {
   const endDate = useMemo(() => addDays(debouncedDate, 21), [debouncedDate]);
   
   const { data: weatherData } = useWeather({
-    location,
+    location: debouncedLocation,
     startDate,
     endDate,
   });
