@@ -1,0 +1,8 @@
+{
+  "title": "Weather Vibe",
+  "description": "Weather application built with Next.js, tRPC, and Bun",
+  "icon": "https://nextjs.org/static/favicon/favicon-32x32.png",
+  "tags": ["nextjs", "react", "typescript", "trpc", "bun", "monorepo"],
+  "published": true
+}
+
