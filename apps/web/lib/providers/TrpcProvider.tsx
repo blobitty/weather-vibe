@@ -3,8 +3,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import React, { useState } from 'react';
-import { trpc } from '../utils/trpc';
-import { getQueryClientForServer } from '../lib/query-client';
+import { trpc } from '../../utils/trpc';
+import { getQueryClientForServer } from '../query-client';
 import superjson from 'superjson';
 
 export function TrpcProvider({ children, queryClient }: { children: React.ReactNode; queryClient?: QueryClient }) {

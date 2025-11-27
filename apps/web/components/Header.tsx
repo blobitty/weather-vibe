@@ -1,6 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { usePrivy } from '@privy-io/react-auth';
 
 const helpSteps = [
   {
@@ -78,6 +88,8 @@ export function Header() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
 
+  const { authenticated, login, logout } = usePrivy();
+
   const handleNext = () => {
     if (currentStep < helpSteps.length - 1) {
       setCurrentStep(currentStep + 1);
@@ -98,104 +110,122 @@ export function Header() {
     setCurrentStep(0);
   };
 
+  const handleOpenChange = (open: boolean) => {
+    setIsHelpOpen(open);
+    if (!open) {
+      setCurrentStep(0);
+    }
+  };
+
+  const handleSignInOut = () => {
+    if (authenticated) {
+      logout();
+    } else {
+      login();
+    }
+  };
+
   const currentStepData = helpSteps[currentStep];
 
   return (
     <header className="flex justify-between items-center py-4">
       <h1 className="text-2xl font-bold text-red-500 tracking-wider">Weather Vibe App</h1>
       
-      {/* <div className="flex items-center space-x-6">
+      <div className="flex items-center space-x-6">
         <button 
           onClick={() => setIsHelpOpen(true)}
-          className=" w-fit cursor-pointer border-[#B999FA] bg:transparent border hover:bg-indigo-950 rounded-full px-8 py-4 text-md"
+          className=" w-fit cursor-pointer bg:transparent border hover:bg-indigo-950 rounded-full px-8 py-4 text-md"
           >
           Help
         </button>
-        <button className="px-6 py-2 rounded-full border border-purple-400 text-white font-mono hover:bg-purple-400/10 transition-colors">
-          Sign Out
+        <button 
+          onClick={handleSignInOut}
+          className="px-6 py-2 rounded-full border border-purple-400 text-white font-mono hover:bg-purple-400/10 transition-colors"
+        >
+          {authenticated ? 'Sign Out' : 'Sign In'}
         </button>
-      </div> */}
+      </div>
 
-      {isHelpOpen && (
-        <div className="fixed inset-0 bg-[#0a0e1a] z-50 flex flex-col">
+      <Dialog open={isHelpOpen} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-h-[90vh]  overflow-y-auto bg-[#0a0e1a]/90 border-gray-700/50 text-white flex flex-col">
           {/* Navigation Bar */}
-          <div className="flex justify-center items-center pt-8 pb-4 border-b border-gray-700/50">
+          <div className="flex justify-center items-center pt-4 pb-4">
             <nav className="flex space-x-8">
               {helpSteps.map((step, index) => (
-                <button
+                <Button
                   key={step.id}
+                  variant="ghost"
                   onClick={() => setCurrentStep(index)}
-                  className={`text-sm transition-colors ${
+                  className={`text-sm ${
                     index === currentStep
                       ? 'text-white font-semibold'
                       : 'text-gray-400 hover:text-gray-300'
                   }`}
                 >
                   {step.label}
-                </button>
+                </Button>
               ))}
             </nav>
           </div>
 
           {/* Main Content */}
-          <div className="flex-1 flex flex-col items-center justify-center px-8 py-12">
-            <div className="max-w-6xl w-full">
-              {/* Title and Subtitle */}
-              <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold text-white mb-3">
-                  {currentStepData.content.title}
-                </h2>
-                <p className="text-gray-300 text-lg">
-                  {currentStepData.content.subtitle}
-                </p>
-              </div>
+          <div className="flex flex-col items-center justify-center px-8 py-12">
+            <DialogHeader className="text-center mb-12">
+              <DialogTitle className="text-4xl font-bold text-white mb-3">
+                {currentStepData.content.title}
+              </DialogTitle>
+              <DialogDescription className="text-gray-300 text-lg">
+                {currentStepData.content.subtitle}
+              </DialogDescription>
+            </DialogHeader>
 
-              {/* Content Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                {currentStepData.content.cards.map((card, index) => (
-                  <div
-                    key={index}
-                    className="bg-gray-800/50 border border-gray-700/50 rounded-lg p-6 hover:border-gray-600 transition-colors"
-                  >
-                    <h3 className="text-xl font-semibold text-white mb-3">
-                      {card.title}
-                    </h3>
-                    <p className="text-gray-300 leading-relaxed">
-                      {card.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
+            {/* Content Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 ">
+              {currentStepData.content.cards.map((card, index) => (
+                <div
+                  key={index}
+                  className=" rounded-lg p-6 hover:border-gray-600 transition-colors"
+                >
+                  <h3 className="text-xl font-semibold text-white mb-3">
+                    {card.title}
+                  </h3>
+                  <p className="text-gray-300 leading-relaxed">
+                    {card.description}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 
           {/* Bottom Navigation */}
-          <div className="flex justify-between items-center px-8 py-6 border-t border-gray-700/50">
-            <button
+          <DialogFooter className="flex justify-between items-center px-0 pt-6">
+            <Button
+              variant="ghost"
               onClick={handleClose}
-              className="text-gray-400 hover:text-white transition-colors"
+              className="text-gray-400 hover:text-white"
             >
               Close
-            </button>
+            </Button>
             <div className="flex items-center space-x-4">
               {currentStep > 0 && (
-                <button
+                <Button
+                  variant="ghost"
                   onClick={handlePrevious}
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-gray-400 hover:text-white"
                 >
                   Previous
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 onClick={handleNext}
-                className="text-white font-medium hover:text-gray-300 transition-colors"
+                className="text-white font-medium hover:text-gray-300"
               >
                 {currentStep < helpSteps.length - 1 ? 'Next' : 'Got it'}
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

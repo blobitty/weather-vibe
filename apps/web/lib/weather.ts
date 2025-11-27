@@ -15,7 +15,7 @@ export async function prefetchWeather(
       // On the server, directly call the weather function instead of making HTTP request
       return await getWeather(location, startDate, endDate);
     },
-    staleTime: 1000 * 60 * 10, // 10 minutes
+    staleTime: 1000 * 60 * 15, // 15 minutes - matches useWeather hook
   });
 }
 

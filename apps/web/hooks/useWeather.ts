@@ -57,8 +57,8 @@ export function useWeather({ location, startDate, endDate, enabled = true }: Use
       }
     },
     enabled,
-    staleTime: 1000 * 60 * 10, // 10 minutes
-    cacheTime: 1000 * 60 * 30, // 30 minutes
+    staleTime: 1000 * 60 * 15, // 15 minutes - weather data doesn't change frequently
+    cacheTime: 1000 * 60 * 60, // 60 minutes - keep in cache longer to reduce API calls
     retry: (failureCount, error) => {
       // Retry up to 3 times for network errors or 5xx errors
       if (failureCount >= 3) return false;

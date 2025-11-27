@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Button } from '@/components/ui/button';
 
 export function SubscribeSection() {
   return (
@@ -20,9 +21,12 @@ export function SubscribeSection() {
             Stay ahead of the weather with our daily forecasts and updates!
           </p>
         </div>
-        <button className="w-12 h-12 bg-gray-900 hover:bg-gray-800 rounded-full flex items-center justify-center text-white transition-colors flex-shrink-0 shadow-lg transform hover:scale-105 transition-transform">
+        <Button 
+          size="icon"
+          className="w-12 h-12 bg-gray-900 hover:bg-gray-800 rounded-full flex-shrink-0 shadow-lg transform hover:scale-105 transition-transform"
+        >
           <span className="material-icons text-xl">arrow_outward</span>
-        </button>
+        </Button>
       </div>
     </div>
   );

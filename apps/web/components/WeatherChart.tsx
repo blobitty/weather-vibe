@@ -2,6 +2,13 @@
 
 import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import * as d3 from 'd3';
+import { formatTime12Hour } from '../utils/time-format';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface WeatherChartProps {
   data: {
@@ -14,10 +21,23 @@ interface WeatherChartProps {
   timeRange: 'morning' | 'afternoon' | 'evening';
 }
 
+type LineType = 'temp' | 'wind' | 'rain';
+
+interface TooltipData {
+  x: number;
+  y: number;
+  datetime: string;
+  value: number;
+  label: string;
+  color: string;
+  lineType: LineType;
+}
+
 export function WeatherChart({ data, timeRange }: WeatherChartProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 400, height: 200 });
+  const [tooltip, setTooltip] = useState<TooltipData | null>(null);
 
   useLayoutEffect(() => {
     const updateDimensions = () => {
@@ -133,7 +153,7 @@ export function WeatherChart({ data, timeRange }: WeatherChartProps) {
     // X Axis
     g.append('g')
       .attr('transform', `translate(0,${height})`)
-      .call(d3.axisBottom(x))
+      .call(d3.axisBottom(x).tickFormat((d) => formatTime12Hour(String(d))))
       .selectAll("text")
       .style("text-anchor", "middle")
       .attr("dy", "1em")
@@ -164,35 +184,72 @@ export function WeatherChart({ data, timeRange }: WeatherChartProps) {
       .y((d) => yRain(d.rainChance))
       .curve(d3.curveMonotoneX);
 
-    // Draw lines with animation
+    // Draw lines with animation and hover detection
+    // Hover detection paths (invisible, wider stroke for easier hovering)
     // Temp (Blue)
     const tempPath = g.append('path')
       .datum(data)
       .attr('fill', 'none')
-      .attr('stroke', '#0ea5e9') // Sky blue
+      .attr('stroke', '#0ea5e9')
+      .attr('stroke-width', 12) // Wider invisible stroke for easier hovering
+      .attr('d', lineTemp)
+      .attr('opacity', 0)
+      .style('cursor', 'pointer')
+      .style('pointer-events', 'stroke');
+
+    // Visible temp line
+    const tempPathVisible = g.append('path')
+      .datum(data)
+      .attr('fill', 'none')
+      .attr('stroke', '#0ea5e9')
       .attr('stroke-width', 3)
-      .attr('d', lineTemp);
+      .attr('d', lineTemp)
+      .style('pointer-events', 'none');
 
     // Wind (Green)
     const windPath = g.append('path')
       .datum(data)
       .attr('fill', 'none')
-      .attr('stroke', '#22c55e') // Green
+      .attr('stroke', '#22c55e')
+      .attr('stroke-width', 12) // Wider invisible stroke for easier hovering
+      .attr('d', lineWind)
+      .attr('opacity', 0)
+      .style('cursor', 'pointer')
+      .style('pointer-events', 'stroke');
+
+    // Visible wind line
+    const windPathVisible = g.append('path')
+      .datum(data)
+      .attr('fill', 'none')
+      .attr('stroke', '#22c55e')
       .attr('stroke-width', 3)
-      .attr('d', lineWind);
+      .attr('d', lineWind)
+      .style('pointer-events', 'none');
 
     // Rain (Red)
     const rainPath = g.append('path')
       .datum(data)
       .attr('fill', 'none')
-      .attr('stroke', '#ef4444') // Red
-      .attr('stroke-width', 3)
-      .attr('d', lineRain);
+      .attr('stroke', '#ef4444')
+      .attr('stroke-width', 12) // Wider invisible stroke for easier hovering
+      .attr('d', lineRain)
+      .attr('opacity', 0)
+      .style('cursor', 'pointer')
+      .style('pointer-events', 'stroke');
 
-    // Animate the lines drawing in
-    const paths = [tempPath, windPath, rainPath];
+    // Visible rain line
+    const rainPathVisible = g.append('path')
+      .datum(data)
+      .attr('fill', 'none')
+      .attr('stroke', '#ef4444')
+      .attr('stroke-width', 3)
+      .attr('d', lineRain)
+      .style('pointer-events', 'none');
+
+    // Animate the visible lines drawing in
+    const visiblePaths = [tempPathVisible, windPathVisible, rainPathVisible];
     
-    paths.forEach((path, index) => {
+    visiblePaths.forEach((path, index) => {
       const totalLength = (path.node() as SVGPathElement)?.getTotalLength() || 0;
       
       // Set up the dash pattern
@@ -216,18 +273,160 @@ export function WeatherChart({ data, timeRange }: WeatherChartProps) {
       .style("stroke-dasharray", ("3,3"))
       .style("stroke-opacity", 0.1);
 
+    // Create a vertical line to show the hover position
+    const hoverLine = g.append("line")
+      .attr("stroke", "#9ca3af")
+      .attr("stroke-width", 1)
+      .attr("stroke-dasharray", "4,4")
+      .attr("opacity", 0)
+      .attr("y1", 0)
+      .attr("y2", height);
+
+    // Create a single hover circle (will be reused for whichever line is hovered)
+    const hoverCircle = g.append("circle")
+      .attr("r", 5)
+      .attr("stroke", "white")
+      .attr("stroke-width", 2)
+      .attr("opacity", 0);
+
+    // Helper function to handle hover for a specific line type
+    const createHoverHandler = (lineType: LineType, yScale: d3.ScaleLinear<number, number>, color: string, label: string) => {
+      return function(event: MouseEvent) {
+        const [mouseX] = d3.pointer(event);
+        
+        // Find the closest data point based on x position
+        const xPositions = data.map((d) => x(d.datetime)! + x.bandwidth() / 2);
+        const dataIndex = d3.leastIndex(xPositions, (xPos) => Math.abs(xPos - mouseX)) ?? 0;
+        const closestData = data[dataIndex];
+        
+        if (closestData) {
+          const xPos = xPositions[dataIndex];
+          let value: number;
+          let yPos: number;
+          
+          if (lineType === 'temp') {
+            value = closestData.temp;
+            yPos = yTemp(value);
+          } else if (lineType === 'wind') {
+            value = closestData.windSpeed;
+            yPos = yWind(value);
+          } else {
+            value = closestData.rainChance;
+            yPos = yRain(value);
+          }
+          
+          // Update hover line
+          hoverLine
+            .attr("x1", xPos)
+            .attr("x2", xPos)
+            .attr("opacity", 1);
+          
+          // Update hover circle
+          hoverCircle
+            .attr("cx", xPos)
+            .attr("cy", yPos)
+            .attr("fill", color)
+            .attr("opacity", 1);
+          
+          // Update tooltip
+          setTooltip({
+            x: margin.left + xPos,
+            y: margin.top - 10,
+            datetime: closestData.datetime,
+            value: value,
+            label: label,
+            color: color,
+            lineType: lineType,
+          });
+        }
+      };
+    };
+
+    const createMouseLeaveHandler = () => {
+      return function() {
+        hoverLine.attr("opacity", 0);
+        hoverCircle.attr("opacity", 0);
+        setTooltip(null);
+      };
+    };
+
+    // Attach hover handlers to each line
+    tempPath
+      .on("mousemove", createHoverHandler('temp', yTemp, '#0ea5e9', 'Temperature'))
+      .on("mouseleave", createMouseLeaveHandler());
+    
+    windPath
+      .on("mousemove", createHoverHandler('wind', yWind, '#22c55e', 'Wind Speed'))
+      .on("mouseleave", createMouseLeaveHandler());
+    
+    rainPath
+      .on("mousemove", createHoverHandler('rain', yRain, '#ef4444', 'Rain Chance'))
+      .on("mouseleave", createMouseLeaveHandler());
+
   }, [data, timeRange, dimensions]);
 
   return (
-    <div ref={containerRef} className="w-full flex justify-center">
-      {dimensions.width > 0 && (
-        <svg 
-          ref={svgRef} 
-          width={dimensions.width} 
-          height={dimensions.height} 
-          className="overflow-visible"
-        />
-      )}
-    </div>
+    <TooltipProvider>
+      <div ref={containerRef} className="w-full flex justify-center relative">
+        {dimensions.width > 0 && (
+          <svg 
+            ref={svgRef} 
+            width={dimensions.width} 
+            height={dimensions.height} 
+            className="overflow-visible"
+          />
+        )}
+        {tooltip && (
+          <Tooltip open={true}>
+            <TooltipTrigger asChild>
+              <div
+                className="absolute pointer-events-none"
+                style={{
+                  left: `${tooltip.x}px`,
+                  top: `${tooltip.y}px`,
+                  width: '1px',
+                  height: '1px',
+                }}
+              />
+            </TooltipTrigger>
+            <TooltipContent
+              side="top"
+              align="center"
+              className="min-w-[140px] p-3 relative overflow-hidden"
+              style={{
+                background: "linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(150,150,255,0.05) 100%)",
+                boxShadow: "0 8px 32px rgba(0, 0, 0, 0.1)",
+                border: "1px solid rgba(255, 255, 255, 0.1)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+              }}
+            >
+              {/* Subtle inner gradient */}
+              <div
+                className="absolute inset-0 opacity-30 pointer-events-none"
+                style={{
+                  background: "linear-gradient(135deg, rgba(130,130,255,0.1) 0%, rgba(180,180,255,0.05) 100%)",
+                }}
+              />
+              <div className="relative z-10">
+                <div className="text-xs text-muted-foreground mb-2">{formatTime12Hour(tooltip.datetime)}</div>
+                <div className="flex items-center gap-2">
+                  <div 
+                    className="w-2 h-2 rounded-full" 
+                    style={{ backgroundColor: tooltip.color }}
+                  ></div>
+                  <span className="text-sm">
+                    {tooltip.label}: <span className="font-semibold">
+                      {tooltip.value.toFixed(2)}
+                      {tooltip.lineType === 'temp' ? '°' : tooltip.lineType === 'wind' ? ' mph' : '%'}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+    </TooltipProvider>
   );
 }

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { LightGlassContainer } from './LightGlassContainer';
+import { formatTime12Hour } from '../utils/time-format';
 
 interface HourlyForecast {
   time: string;
@@ -91,7 +92,7 @@ export function MainWeatherDisplay({
                   : 'bg-[#E0F7FA] text-gray-800 hover:bg-[#B2EBF2]'
               }`}
             >
-              <div className="text-sm font-medium opacity-80">{hour.time}</div>
+              <div className="text-sm font-medium opacity-80">{formatTime12Hour(hour.time)}</div>
               <div className="text-3xl filter drop-shadow-sm">{hour.icon}</div>
               <div className="font-bold text-xl">{hour.temp}°</div>
             </div>

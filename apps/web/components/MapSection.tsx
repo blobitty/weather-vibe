@@ -2,6 +2,13 @@
 
 import React from 'react';
 import { LightGlassContainer } from './LightGlassContainer';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
 
 interface MapSectionProps {
   city: string;
@@ -21,9 +28,13 @@ export function MapSection({
   return (
     <LightGlassContainer className="rounded-3xl h-[300px] lg:h-[400px]" contentClassName="p-6 lg:p-8">
       <div className="absolute top-3 right-3 lg:top-4 lg:right-4 z-10">
-        <button className="w-7 h-7 lg:w-8 lg:h-8 flex items-center justify-center bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 hover:text-white transition-colors">
+        <Button 
+          variant="ghost" 
+          size="icon"
+          className="w-7 h-7 lg:w-8 lg:h-8 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
+        >
           <span className="material-icons text-xs lg:text-sm">fullscreen</span>
-        </button>
+        </Button>
       </div>
       
       {/* Map placeholder - In a real app, you'd use a map library like Leaflet or Google Maps */}
@@ -42,19 +53,24 @@ export function MapSection({
         </div>
         
         {/* Location Pin */}
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-          <div className="relative">
-            <span className="material-icons text-red-500 text-3xl drop-shadow-lg">
-              location_on
-            </span>
-            {/* Tooltip */}
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-gray-800 rounded-lg p-3 shadow-xl min-w-[200px]">
-              <p className="text-white font-semibold">{city}, {country}</p>
-              <p className="text-gray-300 text-sm">{temperature}° {condition}</p>
-              <p className="text-gray-400 text-xs">{humidity}% humidity</p>
-            </div>
+        <TooltipProvider>
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="cursor-pointer">
+                  <span className="material-icons text-red-500 text-3xl drop-shadow-lg">
+                    location_on
+                  </span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent className="bg-gray-800 border-gray-700 text-white min-w-[200px]">
+                <p className="text-white font-semibold">{city}, {country}</p>
+                <p className="text-gray-300 text-sm">{temperature}° {condition}</p>
+                <p className="text-gray-400 text-xs">{humidity}% humidity</p>
+              </TooltipContent>
+            </Tooltip>
           </div>
-        </div>
+        </TooltipProvider>
       </div>
     </LightGlassContainer>
   );

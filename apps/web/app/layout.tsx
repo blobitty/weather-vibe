@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Patrick_Hand } from "next/font/google";
 import "./globals.css";
-import { TrpcProvider } from "../components/TrpcProvider";
+import { TrpcProvider } from "../lib/providers/TrpcProvider";
+import { PrivyProvider } from "../lib/providers/PrivyProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 const patrickHand = Patrick_Hand({ 
@@ -30,8 +31,10 @@ export default function RootLayout({
       <head>
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
       </head>
-      <body className={`${inter.className} ${patrickHand.variable}`}>
-        <TrpcProvider>{children}</TrpcProvider>
+      <body className={`${inter.className} ${patrickHand.variable}`} suppressHydrationWarning>
+        <PrivyProvider>
+          <TrpcProvider>{children}</TrpcProvider>
+        </PrivyProvider>
       </body>
     </html>
   );

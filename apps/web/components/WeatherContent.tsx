@@ -21,8 +21,18 @@ export function WeatherContent({
   initialTimeRange 
 }: WeatherContentProps) {
   const [location, setLocation] = React.useState(initialLocation);
+  const [debouncedLocation, setDebouncedLocation] = React.useState(initialLocation);
   const [dayOfWeek, setDayOfWeek] = React.useState(initialDayOfWeek);
   const [timeRange, setTimeRange] = React.useState(initialTimeRange);
+
+  // Debounce location changes to prevent rapid API calls
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedLocation(location);
+    }, 500); // 500ms debounce for location
+
+    return () => clearTimeout(timer);
+  }, [location]);
 
   // Calculate dates for this week and next week
   const today = new Date();
@@ -32,7 +42,7 @@ export function WeatherContent({
 
   // Use TanStack Query for weather data
   const { data: weatherData, isLoading } = useWeather({
-    location,
+    location: debouncedLocation,
     startDate: today,
     endDate: addDays(today, 14),
   });

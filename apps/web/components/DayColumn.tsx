@@ -1,8 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { WeatherChart } from './WeatherChart';
 import { format } from 'date-fns';
+import { usePrivy } from '@privy-io/react-auth';
+import { trpc } from '@/utils/trpc';
+import { Button } from '@/components/ui/button';
 
 interface DayColumnProps {
   date: Date;
@@ -21,9 +24,43 @@ interface DayColumnProps {
     }[];
   };
   timeRange: 'morning' | 'afternoon' | 'evening';
+  location: string;
+  onSaveSuccess?: () => void;
 }
 
-export function DayColumn({ date, isNextWeek, data, timeRange }: DayColumnProps) {
+export function DayColumn({ date, isNextWeek, data, timeRange, location, onSaveSuccess }: DayColumnProps) {
+  const { authenticated, user } = usePrivy();
+  const userId = user?.id || '';
+  const [isSaving, setIsSaving] = useState(false);
+  const utils = trpc.useUtils();
+
+  const saveMutation = trpc.savedDates.save.useMutation({
+    onSuccess: () => {
+      setIsSaving(false);
+      // Invalidate saved dates query to refresh the list
+      utils.savedDates.getAll.invalidate({ userId });
+      if (onSaveSuccess) {
+        onSaveSuccess();
+      }
+    },
+    onError: () => {
+      setIsSaving(false);
+    },
+  });
+
+  const handleSave = () => {
+    if (!authenticated || !userId) {
+      return;
+    }
+    setIsSaving(true);
+    const dateString = format(date, 'yyyy-MM-dd');
+    saveMutation.mutate({
+      userId,
+      date: dateString,
+      location,
+    });
+  };
+
   const title = isNextWeek 
     ? `Next ${format(date, 'EEEE')} the ${format(date, 'do')} of ${format(date, 'MMMM')}`
     : `This ${format(date, 'EEEE')} the ${format(date, 'do')} of ${format(date, 'MMMM')}`;
@@ -56,7 +93,21 @@ export function DayColumn({ date, isNextWeek, data, timeRange }: DayColumnProps)
 
   return (
     <div className="flex flex-col items-center space-y-6 w-full">
-      <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 font-handwriting text-center">{title}</h2>
+      <div className="flex items-center justify-between w-full">
+        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 font-handwriting text-center flex-1">{title}</h2>
+        {/* {authenticated && (
+          <Button
+            onClick={handleSave}
+            disabled={isSaving}
+            variant="ghost"
+            size="sm"
+            className="ml-4 text-purple-500 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20"
+            title="Save this date"
+          >
+            {isSaving ? '💾 Saving...' : '💾 Save'}
+          </Button>
+        )} */}
+      </div>
       
       <div className="flex flex-col items-center space-y-2">
         <div className="flex items-center space-x-4"> 

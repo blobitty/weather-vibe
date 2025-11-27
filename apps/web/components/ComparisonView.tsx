@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { DayColumn } from './DayColumn';
 import { addDays, format } from 'date-fns';
 import type { WeatherData } from '../lib/service/weather-service';
+import { Button } from '@/components/ui/button';
 
 interface ComparisonViewProps {
   currentDate: Date;
@@ -12,9 +13,11 @@ interface ComparisonViewProps {
   timeRange: 'morning' | 'afternoon' | 'evening';
   onNextWeek: () => void;
   onPrevWeek: () => void;
+  location: string;
+  onSaveSuccess?: () => void;
 }
 
-export function ComparisonView({ currentDate, weatherData, timeRange, onNextWeek, onPrevWeek }: ComparisonViewProps) {
+export function ComparisonView({ currentDate, weatherData, timeRange, onNextWeek, onPrevWeek, location, onSaveSuccess }: ComparisonViewProps) {
   // Helper to get hourly data based on time range
   const getHourlyData = useCallback((baseTemp: number, baseHumidity: number) => {
     const hours = timeRange === 'morning' ? [8, 9, 10, 11, 12] 
@@ -90,7 +93,7 @@ export function ComparisonView({ currentDate, weatherData, timeRange, onNextWeek
   ];
 
   return (
-    <div className="flex flex-col items-center w-full max-w-6xl mx-auto px-4">
+    <div className="flex flex-col items-center w-full max-w-6xl mx-auto px-4 overflow-visible">
       {/* Shared Legend */}
       <div className="flex items-center justify-center gap-4 md:gap-8 mb-6 flex-wrap">
         {legendData.map((item) => (
@@ -115,39 +118,72 @@ export function ComparisonView({ currentDate, weatherData, timeRange, onNextWeek
 
       {/* Mobile: flex-col, Desktop: grid-cols-2 */}
       <div className="relative w-full">
-        <button 
-          onClick={onPrevWeek}
-          className="absolute left-0 top-1/2 -translate-y-1/2 p-2 md:p-4 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors z-10"
-          aria-label="Previous week"
-        >
-          <Image src="/arrow_back.svg" alt="Previous week" width={32} height={32} className="w-6 h-6 md:w-8 md:h-8" />
-        </button>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 comparison-grid gap-6 md:gap-8 px-10 md:px-16 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 comparison-grid gap-6 md:gap-8 w-full relative">
           <div className="w-full">
             <DayColumn 
               date={currentDate} 
               data={currentDayData} 
-              timeRange={timeRange} 
+              timeRange={timeRange}
+              location={location}
+              onSaveSuccess={onSaveSuccess}
             />
           </div>
+          
+          {/* Navigation buttons positioned between columns on desktop */}
+          <Button 
+            onClick={onPrevWeek}
+            variant="ghost"
+            size="icon"
+            className="hidden md:flex absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 dark:bg-gray-800/80 dark:hover:bg-gray-700/80 rounded-full z-20 backdrop-blur-sm shadow-lg"
+            aria-label="Previous week"
+          >
+            <Image src="/arrow_back.svg" alt="Previous week" width={32} height={32} className="w-8 h-8" />
+          </Button>
+          
+          <Button 
+            onClick={onNextWeek}
+            variant="ghost"
+            size="icon"
+            className="hidden md:flex absolute right-0 top-1/2 translate-x-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 dark:bg-gray-800/80 dark:hover:bg-gray-700/80 rounded-full z-20 backdrop-blur-sm shadow-lg"
+            aria-label="Next week"
+          >
+            <Image src="/arrow_forward.svg" alt="Next week" width={32} height={32} className="w-8 h-8" />
+          </Button>
+          
           <div className="w-full">
             <DayColumn 
               date={addDays(currentDate, 7)} 
               isNextWeek 
               data={nextWeekData} 
-              timeRange={timeRange} 
+              timeRange={timeRange}
+              location={location}
+              onSaveSuccess={onSaveSuccess}
             />
           </div>
         </div>
-
-        <button 
-          onClick={onNextWeek}
-          className="absolute right-0 top-1/2 -translate-y-1/2 p-2 md:p-4 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors z-10"
-          aria-label="Next week"
-        >
-          <Image src="/arrow_forward.svg" alt="Next week" width={32} height={32} className="w-6 h-6 md:w-8 md:h-8" />
-        </button>
+        
+        {/* Mobile buttons */}
+        <div className="flex md:hidden justify-between items-center mt-4 w-full px-4">
+          <Button 
+            onClick={onPrevWeek}
+            variant="ghost"
+            size="icon"
+            className="p-3 bg-white/10 hover:bg-white/20 dark:bg-gray-800/80 dark:hover:bg-gray-700/80 rounded-full backdrop-blur-sm shadow-lg"
+            aria-label="Previous week"
+          >
+            <Image src="/arrow_back.svg" alt="Previous week" width={32} height={32} className="w-6 h-6" />
+          </Button>
+          
+          <Button 
+            onClick={onNextWeek}
+            variant="ghost"
+            size="icon"
+            className="p-3 bg-white/10 hover:bg-white/20 dark:bg-gray-800/80 dark:hover:bg-gray-700/80 rounded-full backdrop-blur-sm shadow-lg"
+            aria-label="Next week"
+          >
+            <Image src="/arrow_forward.svg" alt="Next week" width={32} height={32} className="w-6 h-6" />
+          </Button>
+        </div>
       </div>
     </div>
   );

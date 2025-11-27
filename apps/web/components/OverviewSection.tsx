@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 import { LightGlassContainer } from './LightGlassContainer';
+import { Button } from '@/components/ui/button';
 
 type DataType = 'Humidity' | 'UV index' | 'Rainfall' | 'Pressure';
 
@@ -149,17 +150,19 @@ export function OverviewSection({ data }: OverviewSectionProps) {
         <h2 className="text-2xl font-bold text-white">Overview</h2>
         <div className="flex flex-wrap gap-2 bg-black/20 p-1 rounded-xl">
           {(['Humidity', 'UV index', 'Rainfall', 'Pressure'] as DataType[]).map((type) => (
-            <button
+            <Button
               key={type}
               onClick={() => setSelectedType(type)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              variant={selectedType === type ? 'default' : 'ghost'}
+              size="sm"
+              className={`${
                 selectedType === type
-                  ? 'bg-white text-gray-900 shadow-lg'
+                  ? 'bg-white text-gray-900 shadow-lg hover:bg-white/90'
                   : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
               {type}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
