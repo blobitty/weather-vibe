@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { format, addDays } from 'date-fns';
 import { LightGlassContainer } from './LightGlassContainer';
+import { Button } from '@/components/ui/button';
 
 interface ForecastDay {
   date: Date;
@@ -33,26 +34,30 @@ export function ForecastsSection({ forecasts }: ForecastsSectionProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h2 className="text-2xl font-bold text-white">Forecasts</h2>
         <div className="flex space-x-1 bg-black/20 rounded-xl p-1">
-          <button
+          <Button
             onClick={() => setDays(3)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+            variant={days === 3 ? 'default' : 'ghost'}
+            size="sm"
+            className={`${
               days === 3
-                ? 'bg-white text-gray-900 shadow-lg'
+                ? 'bg-white text-gray-900 shadow-lg hover:bg-white/90'
                 : 'text-gray-400 hover:text-white hover:bg-white/5'
             }`}
           >
             3 days
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => setDays(10)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+            variant={days === 10 ? 'default' : 'ghost'}
+            size="sm"
+            className={`${
               days === 10
-                ? 'bg-white text-gray-900 shadow-lg'
+                ? 'bg-white text-gray-900 shadow-lg hover:bg-white/90'
                 : 'text-gray-400 hover:text-white hover:bg-white/5'
             }`}
           >
             10 days
-          </button>
+          </Button>
         </div>
       </div>
 

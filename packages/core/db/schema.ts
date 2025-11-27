@@ -9,3 +9,11 @@ export const events = pgTable('events', {
   endTime: text('end_time').notNull(), // HH:mm format
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const savedWeatherDates = pgTable('saved_weather_dates', {
+  id: serial('id').primaryKey(),
+  userId: text('user_id').notNull(), // Privy user ID
+  date: text('date').notNull(), // The date that was saved (ISO date string: yyyy-MM-dd)
+  location: text('location').notNull(), // Location string
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

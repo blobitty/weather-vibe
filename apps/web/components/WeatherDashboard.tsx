@@ -3,8 +3,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from './Header';
 import { ComparisonView } from './ComparisonView';
+import { SavedDatesSection } from './SavedDatesSection';
 import { useWeather } from '../hooks/useWeather';
 import { addDays, subDays, getDay } from 'date-fns';
+import { Input } from '@/components/ui/input';
+import { trpc } from '@/utils/trpc';
 
 const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -75,6 +78,14 @@ export function WeatherDashboard() {
     endDate,
   });
 
+  // Refetch saved dates when a save happens
+  const utils = trpc.useUtils();
+
+  const handleSaveSuccess = () => {
+    // Trigger refetch of saved dates
+    utils.savedDates.getAll.invalidate();
+  };
+
   const handleNextWeek = () => {
     setCurrentDate(prev => addDays(prev, 7));
   };
@@ -83,19 +94,25 @@ export function WeatherDashboard() {
     setCurrentDate(prev => subDays(prev, 7));
   };
 
+  const handleDateSelect = (date: Date) => {
+    setCurrentDate(date);
+    // Scroll to top to show the selected date
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <div className="min-h-screen bg-pink-50 dark:bg-gray-900 flex flex-col">
-      <div className="w-full px-6 lg:px-8 py-4">
+    <div className="min-h-screen bg-pink-50 dark:bg-gray-900 flex flex-col overflow-x-visible">
+      <div className="w-full px-6 lg:px-8 py-4 overflow-x-visible">
         <Header />
         
         <div className="mt-8 mb-12 flex justify-between items-end pb-4 max-w-6xl mx-auto">
           <div className="flex items-center space-x-2">
             <span className="text-2xl">📍</span>
-            <input 
+            <Input 
               type="text" 
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="text-2xl font-bold border-none focus:ring-0 p-0 font-handwriting placeholder-gray-500"
+              className="text-2xl font-bold border-none focus:ring-0 p-0 font-handwriting placeholder-gray-500 h-auto shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
           </div>
           
@@ -133,7 +150,14 @@ export function WeatherDashboard() {
           timeRange={timeRange}
           onNextWeek={handleNextWeek}
           onPrevWeek={handlePrevWeek}
+          location={debouncedLocation}
+          onSaveSuccess={handleSaveSuccess}
         />
+
+        {/* <SavedDatesSection 
+          location={debouncedLocation}
+          onDateSelect={handleDateSelect}
+        /> */}
       </div>
     </div>
   );

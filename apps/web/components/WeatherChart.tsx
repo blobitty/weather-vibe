@@ -3,6 +3,12 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import * as d3 from 'd3';
 import { formatTime12Hour } from '../utils/time-format';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface WeatherChartProps {
   data: {
@@ -360,45 +366,67 @@ export function WeatherChart({ data, timeRange }: WeatherChartProps) {
   }, [data, timeRange, dimensions]);
 
   return (
-    <div ref={containerRef} className="w-full flex justify-center relative">
-      {dimensions.width > 0 && (
-        <svg 
-          ref={svgRef} 
-          width={dimensions.width} 
-          height={dimensions.height} 
-          className="overflow-visible"
-        />
-      )}
-      {tooltip && (
-        <div
-          className="absolute z-50 bg-gray-900 border border-gray-700 rounded-lg shadow-xl p-3 pointer-events-none min-w-[140px]"
-          style={{
-            left: `${tooltip.x}px`,
-            top: `${tooltip.y}px`,
-            transform: 'translate(-50%, -100%)',
-            borderColor: tooltip.color,
-          }}
-        >
-          <div className="text-xs text-gray-400 mb-2">{formatTime12Hour(tooltip.datetime)}</div>
-          <div className="flex items-center gap-2">
-            <div 
-              className="w-2 h-2 rounded-full" 
-              style={{ backgroundColor: tooltip.color }}
-            ></div>
-            <span className="text-white text-sm">
-              {tooltip.label}: <span className="font-semibold">
-                {tooltip.value.toFixed(2)}
-                {tooltip.lineType === 'temp' ? '°' : tooltip.lineType === 'wind' ? ' mph' : '%'}
-              </span>
-            </span>
-          </div>
-          {/* Tooltip arrow */}
-          <div
-            className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent"
-            style={{ borderTopColor: tooltip.color }}
+    <TooltipProvider>
+      <div ref={containerRef} className="w-full flex justify-center relative">
+        {dimensions.width > 0 && (
+          <svg 
+            ref={svgRef} 
+            width={dimensions.width} 
+            height={dimensions.height} 
+            className="overflow-visible"
           />
-        </div>
-      )}
-    </div>
+        )}
+        {tooltip && (
+          <Tooltip open={true}>
+            <TooltipTrigger asChild>
+              <div
+                className="absolute pointer-events-none"
+                style={{
+                  left: `${tooltip.x}px`,
+                  top: `${tooltip.y}px`,
+                  width: '1px',
+                  height: '1px',
+                }}
+              />
+            </TooltipTrigger>
+            <TooltipContent
+              side="top"
+              align="center"
+              className="min-w-[140px] p-3 relative overflow-hidden"
+              style={{
+                background: "linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(150,150,255,0.05) 100%)",
+                boxShadow: "0 8px 32px rgba(0, 0, 0, 0.1)",
+                border: "1px solid rgba(255, 255, 255, 0.1)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+              }}
+            >
+              {/* Subtle inner gradient */}
+              <div
+                className="absolute inset-0 opacity-30 pointer-events-none"
+                style={{
+                  background: "linear-gradient(135deg, rgba(130,130,255,0.1) 0%, rgba(180,180,255,0.05) 100%)",
+                }}
+              />
+              <div className="relative z-10">
+                <div className="text-xs text-muted-foreground mb-2">{formatTime12Hour(tooltip.datetime)}</div>
+                <div className="flex items-center gap-2">
+                  <div 
+                    className="w-2 h-2 rounded-full" 
+                    style={{ backgroundColor: tooltip.color }}
+                  ></div>
+                  <span className="text-sm">
+                    {tooltip.label}: <span className="font-semibold">
+                      {tooltip.value.toFixed(2)}
+                      {tooltip.lineType === 'temp' ? '°' : tooltip.lineType === 'wind' ? ' mph' : '%'}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+    </TooltipProvider>
   );
 }

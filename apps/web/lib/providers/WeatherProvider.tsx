@@ -1,7 +1,7 @@
 import React from 'react';
-import { getQueryClientForServer } from '../lib/query-client';
-import { prefetchWeather } from '../lib/weather';
-import { WeatherContent } from './WeatherContent';
+import { getQueryClientForServer } from '../query-client';
+import { prefetchWeather } from '../weather';
+import { WeatherContent } from '../../components/WeatherContent';
 import { addDays } from 'date-fns';
 
 interface WeatherProviderProps {
