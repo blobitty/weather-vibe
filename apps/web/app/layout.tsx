@@ -5,17 +5,17 @@ import { TrpcProvider } from "../lib/providers/TrpcProvider";
 import { PrivyProvider } from "../lib/providers/PrivyProvider";
 
 const inter = Inter({ subsets: ["latin"] });
-const patrickHand = Patrick_Hand({ 
-  weight: '400',
+const patrickHand = Patrick_Hand({
+  weight: "400",
   subsets: ["latin"],
-  variable: '--font-patrick-hand',
+  variable: "--font-patrick-hand",
 });
 
 export const metadata: Metadata = {
   title: "Weather Vibe",
   description: "Weather app for outdoor group events",
   viewport: {
-    width: 'device-width',
+    width: "device-width",
     initialScale: 1,
     maximumScale: 5,
   },
@@ -29,12 +29,18 @@ export default function RootLayout({
   return (
     <html lang="en" className="">
       <head>
-        <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+        <link
+          href="https://fonts.googleapis.com/icon?family=Material+Icons"
+          rel="stylesheet"
+        />
       </head>
-      <body className={`${inter.className} ${patrickHand.variable}`} suppressHydrationWarning>
-        <PrivyProvider>
-          <TrpcProvider>{children}</TrpcProvider>
-        </PrivyProvider>
+      <body
+        className={`${inter.className} ${patrickHand.variable}`}
+        suppressHydrationWarning
+      >
+        <TrpcProvider>
+          <PrivyProvider>{children}</PrivyProvider>
+        </TrpcProvider>
       </body>
     </html>
   );
